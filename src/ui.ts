@@ -725,6 +725,24 @@ export function generateTerminalUI(): string {
       document.querySelector('.init-dialog')?.remove();
     }
 
+    function createSession(sessionId, repo, task, branch = '') {
+      const session = new TerminalSession(sessionId, repo, branch, task);
+
+      sessions[sessionId] = session;
+
+      // Add to UI
+      document.getElementById('terminals').appendChild(session.element);
+      const addNewTab = document.querySelector('.tab.add-new');
+      addNewTab.parentElement.insertBefore(session.tabElement, addNewTab);
+
+      // Connect and activate
+      session.connect();
+      session.activate();
+      activeSessionId = sessionId;
+
+      return session;
+    }
+
     function createNewSession() {
       const repo = document.getElementById('new-repo').value;
       const branch = document.getElementById('new-branch').value;
@@ -741,19 +759,7 @@ export function generateTerminalUI(): string {
       }
 
       const sessionId = 'session-' + Date.now();
-      const session = new TerminalSession(sessionId, repo, branch, task);
-
-      sessions[sessionId] = session;
-
-      // Add to UI
-      document.getElementById('terminals').appendChild(session.element);
-      const addNewTab = document.querySelector('.tab.add-new');
-      addNewTab.parentElement.insertBefore(session.tabElement, addNewTab);
-
-      // Connect and activate
-      session.connect();
-      session.activate();
-      activeSessionId = sessionId;
+      createSession(sessionId, repo, task, branch);
 
       // Close dialog
       closeDialog();

@@ -6,9 +6,11 @@ export class ClaudeSession extends DurableObject {
   private sessions: Map<string, SessionData> = new Map();
   private sandboxes: Map<string, any> = new Map();
   private websockets: Map<string, WebSocket> = new Map();
+  private env: Env;
 
   constructor(state: DurableObjectState, env: Env) {
     super(state, env);
+    this.env = env;
     // Load sessions from storage on initialization
     this.loadSessions();
   }
@@ -286,37 +288,50 @@ export class ClaudeSession extends DurableObject {
       '\\"'
     )}" --output-format=stream-json --verbose --allowedTools="Bash,Read,Write,Edit,Glob,Grep" 2>&1`;
 
+    console.log(`[${sessionId}] Starting Claude with command:`, claudeCmd.substring(0, 150) + '...');
     this.sendStatus(sessionId, 'Starting Claude Code...');
 
     // Execute Claude and stream output
+    console.log(`[${sessionId}] Calling sandbox.exec with stream:true`);
     const result = await sandbox.exec(claudeCmd, {
       stream: true,
       onOutput: (stream: 'stdout' | 'stderr', data: string) => {
+        console.log(`[${sessionId}] onOutput callback triggered, stream:${stream}, data length:${data.length}`);
         this.handleClaudeOutput(sessionId, data);
       },
     });
 
+    console.log(`[${sessionId}] sandbox.exec completed, success:${result.success}, pid:${result.pid}`);
+
     if (!result.success) {
+      console.error(`[${sessionId}] Claude execution failed:`, result.stderr);
       throw new Error(`Claude execution failed: ${result.stderr}`);
     }
 
     session.claudePid = result.pid;
+    console.log(`[${sessionId}] Claude PID stored:`, result.pid);
   }
 
   private handleClaudeOutput(sessionId: string, line: string) {
     const session = this.sessions.get(sessionId);
     if (!session) return;
 
+    // Log all raw output for debugging
+    console.log(`[${sessionId}] Claude output:`, line.substring(0, 200));
+
     try {
       // Try to parse as streaming JSON
       const message: ClaudeStreamMessage = JSON.parse(line);
+      console.log(`[${sessionId}] Parsed JSON message type:`, message.type);
 
       if (message.type === 'assistant' && message.message) {
         // Extract text content from assistant messages
         for (const content of message.message.content) {
           if (content.type === 'text' && content.text) {
+            console.log(`[${sessionId}] Assistant text:`, content.text.substring(0, 100));
             this.sendOutput(sessionId, content.text, 'default');
           } else if (content.type === 'tool_use') {
+            console.log(`[${sessionId}] Tool use:`, content.name);
             this.sendOutput(sessionId, `🔧 Tool: ${content.name}\n`, 'tool');
           }
         }
@@ -324,6 +339,7 @@ export class ClaudeSession extends DurableObject {
         // Session completed
         const turnCount = message.result.turnCount ?? 'unknown';
         const duration = message.result.duration ?? 'unknown';
+        console.log(`[${sessionId}] Session completed: ${turnCount} turns, ${duration}ms`);
         this.sendOutput(
           sessionId,
           `\n✅ Session completed (${turnCount} turns, ${duration}ms)\n`,
@@ -341,8 +357,9 @@ export class ClaudeSession extends DurableObject {
           this.sendOutput(sessionId, `⚠️  Failed to create PR: ${error.message}\n`, 'warning');
         });
       }
-    } catch {
+    } catch (e) {
       // Not JSON, treat as plain output
+      console.log(`[${sessionId}] Non-JSON output (first 100 chars):`, line.substring(0, 100));
       let style: OutputStyle = 'default';
 
       if (line.includes('Error:') || line.includes('error')) {
