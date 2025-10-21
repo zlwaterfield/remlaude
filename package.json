@@ -1,0 +1,27 @@
+{
+  "name": "remote-claude-code-terminal",
+  "version": "1.0.0",
+  "description": "Remote Claude Code execution system with streaming and interactive sessions",
+  "main": "src/index.ts",
+  "scripts": {
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy",
+    "build": "wrangler deploy --dry-run"
+  },
+  "keywords": [
+    "claude",
+    "ai",
+    "cloudflare",
+    "sandbox"
+  ],
+  "author": "",
+  "license": "MIT",
+  "devDependencies": {
+    "@cloudflare/workers-types": "^4.20250127.0",
+    "typescript": "^5.7.3",
+    "wrangler": "^4.43.0"
+  },
+  "dependencies": {
+    "@cloudflare/sandbox": "^0.4.3"
+  }
+}

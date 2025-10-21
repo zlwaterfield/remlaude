@@ -1,0 +1,34 @@
+Remote Claude Code Terminal - Project Structure
+==============================================
+
+Root Directory:
+├── src/
+│   ├── index.ts          # Main worker entry point, routes requests
+│   ├── session.ts        # Durable Object managing WebSocket sessions & Claude Code execution
+│   ├── types.ts          # TypeScript type definitions
+│   └── ui.ts             # Terminal-style web UI with tabs
+│
+├── Dockerfile            # Cloudflare Sandbox container image (Node.js + Claude CLI + Git)
+├── wrangler.toml         # Cloudflare Workers configuration (bindings, secrets, containers)
+├── package.json          # Dependencies (@cloudflare/sandbox, @cloudflare/workers-types)
+├── tsconfig.json         # TypeScript configuration
+└── README.md             # Complete setup and usage guide
+
+Key Files:
+-----------
+src/index.ts        - Routes HTTP/WS requests, exports Durable Objects
+src/session.ts      - Core logic: session management, sandbox lifecycle, Claude execution
+src/ui.ts           - Browser UI: terminal interface with WebSocket client
+Dockerfile          - Defines sandbox environment with Claude Code CLI pre-installed
+wrangler.toml       - Configuration: repository whitelist, Durable Object bindings
+
+Architecture Flow:
+------------------
+1. Browser loads UI from index.ts
+2. UI connects via WebSocket to ClaudeSession Durable Object
+3. ClaudeSession creates isolated Cloudflare Sandbox
+4. Sandbox runs Claude Code in headless mode
+5. Claude's output streams back through WebSocket to UI
+6. Changes are committed and PR is created via GitHub API
+
+Sessions persist in Durable Object storage and survive page refreshes.

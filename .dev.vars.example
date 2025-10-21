@@ -1,0 +1,6 @@
+# Copy this file to .dev.vars and fill in your actual values
+# Never commit .dev.vars to version control!
+
+ANTHROPIC_API_KEY=sk-ant-your-key-here
+GITHUB_TOKEN=ghp_your-github-personal-access-token
+ALLOWED_REPOS=["your-username/repo1", "your-org/repo2"]
